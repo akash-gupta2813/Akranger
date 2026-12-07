@@ -25,7 +25,7 @@ A Docker-based test execution framework that validates Apache Ranger service int
 | Suite | Description |
 |---|---|
 | **hdfs** | HDFS encryption lifecycle (KMS) and Ranger HDFS plugin path policies (`hdfs_policy` marker) |
-| **kms** | Test cases for KMS REST API functionality |
+| **kms** | KMS REST API functionality: key lifecycle, operations (rollover, DEK/EDEK, cache), policy enforcement, blacklisting, and validation (45 tests across 8 files) |
 | **xuserrest** | Test cases for Ranger Admin User/Group REST APIs |
 | **rolerest** | Test cases for Ranger Admin Role REST APIs |
 | **servicerest** | Test cases for Ranger Admin Service REST APIs |
@@ -36,6 +36,8 @@ A Docker-based test execution framework that validates Apache Ranger service int
 | **hbase** | HBase Ranger plugin enforcement via HBase shell (requires `ranger-hadoop` + `ranger-hbase`) |
 | **jvm_locale_test** | Ranger Admin JVM locale tests. Run with `run-jvm-locale-tests.sh`. |
 | **kafka** | Kafka Ranger plugin enforcement via console producer (requires `ranger-kafka`) |
+| **pdp** | Live PDP REST authorization using dynamically refreshed service-account users |
+| **audit_ingestor** | Live Audit Ingestor REST authorization using dynamically refreshed service-account users |
 
 ### Directory Structure
 
@@ -220,6 +222,8 @@ Brought up based on what you enter at the containers prompt (or `SELECTED_CONTAI
 - Tests assert on client output only (beeline, HBase shell, Kafka console producer). Access-audit checks are deferred; helpers are in `ranger_test_utils/access_audit_utils.py`.
 - `hive` and `hbase` start `ranger-hadoop` automatically. `kafka` starts `ranger-kafka`.
 - Example: `SELECTED_CONTAINERS="hive hbase kafka" ./run-tests.sh postgres hive hbase kafka`
+- **Shared plugin user/Kerberos setup** (session hook, markers, flow diagrams): [docs/plugin-enforcement-setup.md](docs/plugin-enforcement-setup.md)
+
 
 
 ### HDFS suite notes

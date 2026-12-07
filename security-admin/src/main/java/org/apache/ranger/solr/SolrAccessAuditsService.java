@@ -192,6 +192,15 @@ public class SolrAccessAuditsService extends AccessAuditsService implements Acce
         return auditMetricsHelper.getAuditMetricsByHours(filter, timezone);
     }
 
+    public List<Map<String, Object>> getAuditAccessMetricsByDays(int olderThanInDays) {
+        return getAuditAccessMetricsByDays(olderThanInDays, null);
+    }
+
+    @Override
+    public List<Map<String, Object>> getAuditAccessMetricsByDays(int olderThanInDays, String timezone) {
+        return auditMetricsHelper.getAuditAccessMetricsByDays(olderThanInDays, timezone);
+    }
+
     /**
      * @param doc
      * @return
@@ -276,6 +285,11 @@ public class SolrAccessAuditsService extends AccessAuditsService implements Acce
         value = doc.getFieldValue("cliIP");
         if (value != null) {
             accessAudit.setClientIP(value.toString());
+        }
+
+        value = doc.getFieldValue("cliType");
+        if (value != null) {
+            accessAudit.setClientType(value.toString());
         }
 
         value = doc.getFieldValue("logType");
