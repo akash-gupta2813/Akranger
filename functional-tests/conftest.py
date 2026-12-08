@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 
+from ranger_test_utils.os_env import setup_os_environment, teardown_os_environment
 from ranger_test_utils.plugin_conftest import ensure_plugin_test_users_for_session
 from ranger_test_utils.utils import LOGS_DIR, ensure_logs_directory
 
@@ -40,6 +41,22 @@ def pytest_configure(config):
 
 
 @pytest.fixture(scope="session", autouse=True)
+def os_environment():
+    """
+    Prepare the ranger container OS ONCE for the whole session, before any
+    other fixture runs.
+    Ranger admin runs with ``ranger.authentication.method=PAM``, so every
+     Basic-auth request is validated by pam_unix against ``/etc/shadow``. When an
+     account does not exist at the OS level PAM fails first and pays a multi-second
+     penalty before Ranger falls back to DB auth. To keep the REST suites fast we
+     mirror every test user into the container's OS.
+    """
+    setup_os_environment()
+    yield
+    teardown_os_environment()
+
+
+@pytest.fixture(scope="session", autouse=True)
 def _ensure_plugin_test_users_for_enforcement_suites(request):
     """
     Before plugin enforcement tests (markers: hive, hbase, kafka, hdfs_policy),
@@ -50,6 +67,39 @@ def _ensure_plugin_test_users_for_enforcement_suites(request):
         yield
         return
     ensure_plugin_test_users_for_session(request.session)
+    yield
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _kms_session_setup(request):
+    """
+    Before KMS tests (marker: kms), validate Docker stack.
+    Runs once per session if any test has the kms marker.
+    
+    Note: User/Kerberos setup is test-specific - each test module should call
+    ensure_keyadmin_ticket(), ensure_testuser_ticket(), etc. in its setup_module.
+    """
+    if not request.session.items:
+        yield
+        return
+    
+    # Check if any test has the kms marker
+    has_kms_tests = any(
+        item.get_closest_marker("kms") for item in request.session.items
+    )
+    
+    if has_kms_tests:
+        from ranger_test_utils.kms_utils import preflight_kms_stack
+        from ranger_test_utils.utils import get_test_logger
+        
+        logger = get_test_logger(__name__)
+        logger.info("=== KMS session setup: validating Docker stack ===")
+        
+        # Validate Docker containers (common to all KMS tests)
+        preflight_kms_stack()
+        
+        logger.info("=== KMS session setup: done ===")
+    
     yield
 
 
